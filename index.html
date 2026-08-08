@@ -33,16 +33,16 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="document.getElementById('import-file').click()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 px-2 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
+                <button onclick="document.getElementById('import-file').click()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
                     <i class="fa-solid fa-file-import text-amber-300"></i> 匯入
                 </button>
                 <input type="file" id="import-file" accept=".csv" class="hidden" onchange="importCSV(event)">
                 
-                <button onclick="exportCSV()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 px-2 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
+                <button onclick="exportCSV()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
                     <i class="fa-solid fa-file-csv text-emerald-300"></i> CSV
                 </button>
                 
-                <button onclick="exportImage()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 px-2 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
+                <button onclick="exportImage()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
                     <i class="fa-solid fa-image text-sky-300"></i> 下載圖片
                 </button>
             </div>
@@ -80,7 +80,7 @@
                 </div>
             </div>
 
-            <!-- 電腦版表格 Layout (大螢幕顯示) -->
+            <!-- 電腦版表格 Layout -->
             <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -92,6 +92,7 @@
                             <th class="py-2.5 px-3 text-right">單價</th>
                             <th class="py-2.5 px-3 text-center">帳面 / 實盤 / 盈虧</th>
                             <th class="py-2.5 px-3 text-right">盈虧金額</th>
+                            <th class="py-2.5 px-3 text-center">盤點日期</th>
                             <th class="py-2.5 px-3 text-center no-print w-16">操作</th>
                         </tr>
                     </thead>
@@ -99,7 +100,7 @@
                 </table>
             </div>
 
-            <!-- 手機版對齊 Layout (小螢幕顯示) -->
+            <!-- 手機版對齊 Layout -->
             <div id="inventory-card-mobile" class="block md:hidden divide-y divide-slate-100"></div>
 
             <!-- 無資料狀態 -->
@@ -109,11 +110,38 @@
         </div>
     </main>
 
-    <!-- 固定按鈕 -->
-    <div class="fixed bottom-5 left-5 z-40 flex flex-col gap-2 no-print">
-        <button onclick="openAddModal()" class="w-11 h-11 bg-indigo-600 text-white rounded-xl shadow-lg flex items-center justify-center text-base active:scale-95 transition">
+    <!-- 左下角懸浮按鈕群組 (新增按鈕 + 過濾器) -->
+    <div class="fixed bottom-5 left-5 z-40 flex flex-col gap-2.5 no-print">
+        <!-- 新增商品按鈕 -->
+        <button onclick="openAddModal()" class="w-11 h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-lg flex items-center justify-center text-base active:scale-95 transition" title="新增商品">
             <i class="fa-solid fa-plus"></i>
         </button>
+
+        <!-- 標記過濾器按鈕與選單 -->
+        <div class="relative">
+            <div id="filter-dropdown" class="absolute bottom-0 left-13 bg-white/95 backdrop-blur-md rounded-xl shadow-xl border border-slate-200 py-1.5 w-44 hidden flex-col z-50">
+                <div class="px-3 py-1 text-[10px] font-bold text-slate-400 border-b border-slate-100">過濾選單</div>
+                <button onclick="setFilter('all')" class="filter-item flex items-center justify-between px-3 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 text-left" data-filter="all">
+                    <span>⚪ 顯示全部</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+                <button onclick="setFilter(1)" class="filter-item flex items-center justify-between px-3 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 text-left" data-filter="1">
+                    <span>📌 僅顯示 釘選</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+                <button onclick="setFilter(2)" class="filter-item flex items-center justify-between px-3 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 text-left" data-filter="2">
+                    <span>⭐ 僅顯示 星號</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+                <button onclick="setFilter(3)" class="filter-item flex items-center justify-between px-3 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 text-left" data-filter="3">
+                    <span>⚠️ 僅顯示 警告</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+            </div>
+            <button onclick="toggleFilterMenu()" id="filter-btn" class="w-11 h-11 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl shadow-md flex items-center justify-center text-base active:scale-95 transition" title="標記過濾器">
+                <i class="fa-solid fa-filter" id="filter-icon"></i>
+            </button>
+        </div>
     </div>
 
     <!-- 新增/編輯 Modal -->
@@ -128,19 +156,25 @@
                         <input type="text" id="input-sku" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-medium text-slate-500 mb-1">國際條碼</label>
-                        <input type="text" id="input-barcode" required class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono">
+                        <label class="block text-[10px] font-medium text-slate-500 mb-1">國際條碼 (13碼)</label>
+                        <input type="text" id="input-barcode" required maxlength="16" placeholder="4719-8524-2785-5" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono">
                     </div>
                 </div>
                 <div>
                     <label class="block text-[10px] font-medium text-slate-500 mb-1">商品品名</label>
                     <input type="text" id="input-name" required class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
                 </div>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-[10px] font-medium text-slate-500 mb-1">單價</label>
+                        <label class="block text-[10px] font-medium text-slate-500 mb-1">單價 (NT$)</label>
                         <input type="number" id="input-price" required class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-mono">
                     </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500 mb-1">盤點日期</label>
+                        <input type="date" id="input-date" required class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-[10px] font-medium text-slate-500 mb-1">帳面庫存</label>
                         <input type="number" id="input-stock" required class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-mono">
@@ -158,7 +192,7 @@
         </div>
     </div>
 
-    <!-- Toast -->
+    <!-- Toast 訊息提示 -->
     <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-3 py-2 rounded-lg text-xs opacity-0 transition-opacity pointer-events-none z-50"></div>
 
     <script>
@@ -169,6 +203,18 @@
         ];
 
         const flagSymbols = ['⚪', '📌', '⭐', '⚠️'];
+        let currentFilter = 'all';
+
+        // 國際條碼自動格式化：每 4 個數字自動插入一個 [-] 區隔
+        document.getElementById('input-barcode').addEventListener('input', function (e) {
+            let val = e.target.value.replace(/[^\d]/g, '').slice(0, 13);
+            let formatted = '';
+            for (let i = 0; i < val.length; i++) {
+                if (i > 0 && i % 4 === 0) formatted += '-';
+                formatted += val[i];
+            }
+            e.target.value = formatted;
+        });
 
         function saveToStorage() {
             localStorage.setItem('smart_inventory_data', JSON.stringify(inventoryData));
@@ -178,6 +224,29 @@
             document.getElementById('report-date-label').textContent = `盤點日期：${new Date().toISOString().split('T')[0]}`;
             renderTable();
         });
+
+        function toggleFilterMenu() {
+            const dropdown = document.getElementById('filter-dropdown');
+            dropdown.classList.toggle('hidden');
+            dropdown.classList.toggle('flex');
+        }
+
+        function setFilter(mode) {
+            currentFilter = mode;
+            toggleFilterMenu();
+
+            const icon = document.getElementById('filter-icon');
+            if (currentFilter === 'all') {
+                icon.className = "fa-solid fa-filter";
+                icon.textContent = "";
+                showToast('顯示全部標記');
+            } else {
+                icon.className = "";
+                icon.textContent = flagSymbols[currentFilter] || '⚪';
+                showToast('已過濾指定標記');
+            }
+            renderTable();
+        }
 
         function cycleFlag(index) {
             inventoryData[index].flag = ((inventoryData[index].flag || 0) + 1) % 4;
@@ -195,10 +264,16 @@
             mobileContainer.innerHTML = '';
 
             let displayList = inventoryData.map((item, index) => ({ item, index })).filter(({ item }) => {
-                if (!searchVal) return true;
-                return (item.sku || '').toLowerCase().includes(searchVal) || 
-                       (item.barcode || '').toLowerCase().includes(searchVal) || 
-                       (item.name || '').toLowerCase().includes(searchVal);
+                const itemFlag = item.flag || 0;
+                const matchesFilter = (currentFilter === 'all') || (itemFlag === currentFilter);
+                
+                let matchesSearch = true;
+                if (searchVal) {
+                    matchesSearch = (item.sku || '').toLowerCase().includes(searchVal) || 
+                                    (item.barcode || '').toLowerCase().includes(searchVal) || 
+                                    (item.name || '').toLowerCase().includes(searchVal);
+                }
+                return matchesFilter && matchesSearch;
             });
 
             if (displayList.length === 0) {
@@ -238,6 +313,7 @@
                     <td class="py-2.5 px-3 text-right font-mono ${diffAmount > 0 ? 'text-rose-600' : (diffAmount < 0 ? 'text-emerald-600' : '')}">
                         NT$ ${diffAmount.toLocaleString()}
                     </td>
+                    <td class="py-2.5 px-3 text-center font-mono text-slate-400">${item.date || '-'}</td>
                     <td class="py-2.5 px-3 text-center no-print">
                         <button onclick="openEditModal(${index})" class="text-slate-400 hover:text-indigo-600 px-1"><i class="fa-solid fa-pen-to-square"></i></button>
                         <button onclick="deleteItem(${index})" class="text-slate-400 hover:text-rose-600 px-1"><i class="fa-solid fa-trash"></i></button>
@@ -245,7 +321,7 @@
                 `;
                 tbody.appendChild(tr);
 
-                // 2. 手機版對齊卡片 (品名與條碼垂直排列，帳面/實盤/盈虧橫向對齊)
+                // 2. 手機版 Layout (品名下為條碼，底部橫排對齊)
                 const card = document.createElement('div');
                 card.className = "p-3 flex flex-col gap-2 bg-white";
                 card.innerHTML = `
@@ -265,7 +341,7 @@
                         </div>
                     </div>
 
-                    <!-- 帳面 / 實盤 / 盈虧 滿版整齊排列 -->
+                    <!-- 帳面 / 實盤 / 盈虧 橫向整齊對齊 -->
                     <div class="flex items-center justify-between text-xs font-mono bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100 text-slate-600">
                         <span>帳面: <strong class="text-slate-800">${item.stock}</strong></span>
                         <span class="text-slate-300">|</span>
@@ -293,6 +369,7 @@
             document.getElementById('input-barcode').value = '';
             document.getElementById('input-name').value = '';
             document.getElementById('input-price').value = '';
+            document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
             document.getElementById('input-stock').value = '';
             document.getElementById('input-quantity').value = '';
             document.getElementById('item-modal').classList.remove('hidden');
@@ -307,6 +384,7 @@
             document.getElementById('input-barcode').value = item.barcode;
             document.getElementById('input-name').value = item.name;
             document.getElementById('input-price').value = item.price;
+            document.getElementById('input-date').value = item.date || new Date().toISOString().split('T')[0];
             document.getElementById('input-stock').value = item.stock;
             document.getElementById('input-quantity').value = item.quantity;
             document.getElementById('item-modal').classList.remove('hidden');
@@ -327,9 +405,9 @@
                 barcode: document.getElementById('input-barcode').value.trim(),
                 name: document.getElementById('input-name').value.trim(),
                 price: parseFloat(document.getElementById('input-price').value) || 0,
+                date: document.getElementById('input-date').value || new Date().toISOString().split('T')[0],
                 stock: parseInt(document.getElementById('input-stock').value) || 0,
-                quantity: parseInt(document.getElementById('input-quantity').value) || 0,
-                date: new Date().toISOString().split('T')[0]
+                quantity: parseInt(document.getElementById('input-quantity').value) || 0
             };
 
             if (index === '') {
@@ -355,15 +433,15 @@
 
         function exportCSV() {
             if (!inventoryData.length) return showToast('無資料可匯出');
-            let csv = "\uFEFF標記,貨號,條碼,品名,單價,帳面,實盤,盈虧,盈虧金額\n";
+            let csv = "\uFEFF標記,貨號,條碼,品名,單價,帳面,實盤,盈虧,盈虧金額,盤點日期\n";
             inventoryData.forEach(item => {
                 let diff = item.quantity - item.stock;
-                csv += `"${item.flag}","${item.sku || ''}","${item.barcode}","${item.name}",${item.price},${item.stock},${item.quantity},${diff},${diff * item.price}\n`;
+                csv += `"${item.flag}","${item.sku || ''}","${item.barcode}","${item.name}",${item.price},${item.stock},${item.quantity},${diff},${diff * item.price},"${item.date || ''}"\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = `盤點報表_${new Date().toISOString().split('T')[0]}.csv`;
+            a.download = `庫存盤點報表_${new Date().toISOString().split('T')[0]}.csv`;
             a.click();
         }
 
@@ -385,7 +463,7 @@
                             price: parseFloat(col[4]) || 0,
                             stock: parseInt(col[5]) || 0,
                             quantity: parseInt(col[6]) || 0,
-                            date: new Date().toISOString().split('T')[0]
+                            date: col[9] || new Date().toISOString().split('T')[0]
                         });
                     }
                 }
@@ -399,7 +477,6 @@
             reader.readAsText(file);
         }
 
-        /* 圖片直接觸發下載，跳過預覽 */
         function exportImage() {
             const node = document.getElementById('report-container');
             const noPrintEls = document.querySelectorAll('.no-print');
