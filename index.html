@@ -239,6 +239,38 @@
         </div>
     </div>
 
+    <!-- 圖片預覽與儲存 互動視窗 (Modal) -->
+    <div id="image-preview-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 z-50 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-4 sm:p-5 relative border border-slate-100 flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">報表圖片預覽</h3>
+                    <p class="text-[11px] text-slate-400">手機用戶可「長按圖片」選擇儲存至相簿，或點擊下方按鈕</p>
+                </div>
+                <button type="button" onclick="closeImagePreviewModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <!-- 圖片預覽區域 -->
+            <div class="my-3 overflow-auto flex-grow flex justify-center items-start bg-slate-100 rounded-xl p-2 border border-slate-200/60 max-h-[60vh]">
+                <img id="preview-img-element" src="" alt="盤點報表" class="max-w-full h-auto rounded shadow-sm object-contain select-none">
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <span class="text-[11px] text-amber-600 font-medium flex items-center gap-1">
+                    <i class="fa-solid fa-hand-pointer"></i> 手機長按上方圖片即可選取「儲存影像」
+                </span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeImagePreviewModal()" class="px-3.5 py-1.5 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 text-xs font-medium">關閉</button>
+                    <a id="preview-download-btn" download="" href="" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-medium shadow-md flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> 下載圖片
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 訊息提示框 -->
     <div id="toast" class="fixed bottom-5 right-5 bg-slate-900/90 text-white px-3.5 py-2 rounded-xl shadow-xl text-xs opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-center gap-1.5">
         <i class="fa-solid fa-circle-info text-indigo-400"></i>
@@ -721,22 +753,73 @@
                 return;
             }
 
+            showToast('正在產生圖片報表...');
+
             const actionElements = document.querySelectorAll('.no-print');
             actionElements.forEach(el => el.style.display = 'none');
 
             const container = document.getElementById('report-container');
-            html2canvas(container, { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
+            
+            html2canvas(container, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(canvas => {
                 actionElements.forEach(el => el.style.display = '');
 
-                const link = document.createElement('a');
-                link.download = `庫存盤點報表_${new Date().toISOString().split('T')[0]}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-                showToast('圖片報表匯出成功');
+                const fileName = `庫存盤點報表_${new Date().toISOString().split('T')[0]}.png`;
+
+                // 嘗試將 Canvas 轉為 Blob 物件以利行動裝置分享與儲存
+                canvas.toBlob(async (blob) => {
+                    if (!blob) {
+                        showToast('產生圖片失敗');
+                        return;
+                    }
+
+                    const file = new File([blob], fileName, { type: 'image/png' });
+
+                    // 1. 手機端：如果支援原生 Web Share API，直接打開手機系統分享選單 (可直接「儲存影像」到相簿)
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        try {
+                            await navigator.share({
+                                files: [file],
+                                title: '庫存盤點報表',
+                                text: '智慧庫存盤點系統 - 報表圖片'
+                            });
+                            showToast('已開啟系統選單，可選取「儲存影像」');
+                            return;
+                        } catch (shareErr) {
+                            // 若使用者取消分享，不動作
+                            if (shareErr.name === 'AbortError') return;
+                        }
+                    }
+
+                    // 2. 電腦端或備用方案：跳出彈窗供長按存圖或下載
+                    const dataUrl = canvas.toDataURL('image/png');
+                    showImagePreviewModal(dataUrl, fileName);
+
+                }, 'image/png');
+
             }).catch(err => {
                 actionElements.forEach(el => el.style.display = '');
                 showToast('匯出圖片失敗');
             });
+        }
+
+        function showImagePreviewModal(dataUrl, fileName) {
+            const modal = document.getElementById('image-preview-modal');
+            const img = document.getElementById('preview-img-element');
+            const downloadBtn = document.getElementById('preview-download-btn');
+
+            img.src = dataUrl;
+            downloadBtn.href = dataUrl;
+            downloadBtn.download = fileName;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            showToast('報表圖片已順利產出');
+        }
+
+        function closeImagePreviewModal() {
+            const modal = document.getElementById('image-preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function showToast(message) {
