@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧庫存盤點系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- 引入 html2canvas 用於匯出圖片功能 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col relative antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- 頂部導航欄 -->
+    <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center space-x-3 w-full sm:w-auto">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/50 flex items-center justify-center border border-indigo-400/30 shadow-inner shrink-0">
+                    <i class="fa-solid fa-boxes-packing text-lg text-indigo-100"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold tracking-wide leading-tight">智慧庫存盤點系統</h1>
+                    <p class="text-[10px] text-indigo-200/80 font-medium">盤點作業與數據管理</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
+                <button onclick="document.getElementById('import-file').click()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 border border-indigo-400/30 px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-file-import text-amber-300"></i> 匯入
+                </button>
+                <input type="file" id="import-file" accept=".csv" class="hidden" onchange="importCSV(event)">
+                
+                <button onclick="exportCSV()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 border border-indigo-400/30 px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-file-csv text-emerald-300"></i> 匯出 CSV
+                </button>
+                
+                <button onclick="exportImage()" class="bg-indigo-700/60 hover:bg-indigo-700 text-indigo-100 border border-indigo-400/30 px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-image text-sky-300"></i> 匯出圖片
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
+        <!-- 數據摘要卡片 -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-4">
+            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between">
+                <div>
+                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">總品項數</p>
+                    <p id="total-items" class="text-lg sm:text-2xl font-extrabold text-slate-800 mt-0.5 font-mono">0</p>
+                </div>
+                <div class="hidden sm:flex w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl items-center justify-center text-lg border border-indigo-100">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </div>
+            </div>
+            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between">
+                <div>
+                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">盤差總數</p>
+                    <p id="total-diff-qty" class="text-lg sm:text-2xl font-extrabold text-slate-800 mt-0.5 font-mono">0</p>
+                </div>
+                <div class="hidden sm:flex w-10 h-10 bg-amber-50 text-amber-600 rounded-xl items-center justify-center text-lg border border-amber-100">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                </div>
+            </div>
+            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between">
+                <div>
+                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">盤差金額</p>
+                    <p id="total-diff-amount" class="text-sm sm:text-2xl font-extrabold text-slate-800 mt-0.5 font-mono truncate max-w-full">NT$ 0</p>
+                </div>
+                <div class="hidden sm:flex w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl items-center justify-center text-lg border border-emerald-100">
+                    <i class="fa-solid fa-dollar-sign"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 盤點清單卡片區域 -->
+        <div id="report-container" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <!-- 工具與標題區域 -->
+            <div class="p-3.5 sm:px-6 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base">庫存盤點明細清單</h2>
+                    <p id="report-date-label" class="text-[11px] text-slate-400 mt-0.5"></p>
+                </div>
+
+                <!-- 搜尋與排版模式切換按鈕組 -->
+                <div class="flex items-center gap-3 no-print flex-wrap sm:flex-nowrap">
+                    <!-- 搜尋輸入框 -->
+                    <div class="relative w-full sm:w-56">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="search-input" oninput="renderTable()" placeholder="搜尋品名 / 條碼 / 貨號..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    </div>
+
+                    <!-- 排版模式切換按鈕 (模式1: 表格, 模式2: 卡片) -->
+                    <div class="flex items-center bg-slate-200/70 p-1 rounded-xl shrink-0">
+                        <button onclick="switchLayout('table')" id="btn-layout-table" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-600 hover:text-slate-800">
+                            <i class="fa-solid fa-table-cells"></i> <span class="hidden sm:inline">表格模式</span>
+                        </button>
+                        <button onclick="switchLayout('card')" id="btn-layout-card" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-600 hover:text-slate-800">
+                            <i class="fa-solid fa-list-check"></i> <span class="hidden sm:inline">卡片模式</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1. 表格排版 (預設/經典樣式) -->
+            <div id="layout-table-wrapper" class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100/70 text-slate-500 text-[11px] uppercase tracking-wider font-semibold border-b border-slate-200/80">
+                            <th class="py-3 px-3 text-center w-12">標記</th>
+                            <th class="py-3 px-4">貨號</th>
+                            <th class="py-3 px-4">條碼</th>
+                            <th class="py-3 px-4 text-center">品名</th>
+                            <th class="py-3 px-4 text-right">單價</th>
+                            <th class="py-3 px-4 text-center">庫存 / 盤點 / 盤差</th>
+                            <th class="py-3 px-4 text-right">盤虧 / 盈 (金額)</th>
+                            <th class="py-3 px-4">盤點日期</th>
+                            <th class="py-3 px-4 text-center no-print w-20">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- 動態插入表格資料 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 2. 卡片排版 (精簡/半版畫面專用樣式) -->
+            <div id="layout-card-wrapper" class="hidden divide-y divide-slate-100">
+                <!-- 動態插入卡片資料 -->
+            </div>
+
+            <!-- 無資料狀態 -->
+            <div id="empty-state" class="hidden text-center py-12 px-4">
+                <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto text-slate-400 text-xl mb-2">
+                    <i class="fa-solid fa-box-open"></i>
+                </div>
+                <p class="text-slate-600 font-medium text-xs">目前尚無符合條件的盤點資料</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- 左下角固定按鈕群組 (上方：新增商品，下方：過濾器) -->
+    <div class="fixed bottom-5 left-5 z-40 flex flex-col gap-2.5 no-print">
+        <!-- 新增商品按鈕 -->
+        <button onclick="openAddModal()" class="w-12 h-12 sm:w-13 sm:h-13 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl shadow-lg shadow-indigo-600/30 flex items-center justify-center text-lg transition transform hover:scale-105 active:scale-95 focus:outline-none" title="新增商品">
+            <i class="fa-solid fa-plus"></i>
+        </button>
+
+        <!-- 篩選按鈕與下拉選單 -->
+        <div class="relative">
+            <div id="filter-dropdown" class="absolute bottom-0 left-14 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/80 py-1.5 w-48 hidden flex-col z-50">
+                <div class="px-3 py-1 text-[10px] font-bold text-slate-400 border-b border-slate-100">標記過濾選單</div>
+                <button onclick="setFilter('all')" class="filter-item flex items-center justify-between px-3.5 py-2 text-xs text-slate-700 hover:bg-indigo-50 transition text-left" data-filter="all">
+                    <span><i class="fa-solid fa-list text-slate-400 w-4 text-center"></i> 顯示全部</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+                <button onclick="setFilter(1)" class="filter-item flex items-center justify-between px-3.5 py-2 text-xs text-slate-700 hover:bg-indigo-50 transition text-left" data-filter="1">
+                    <span>📌 僅顯示 釘選</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+                <button onclick="setFilter(2)" class="filter-item flex items-center justify-between px-3.5 py-2 text-xs text-slate-700 hover:bg-indigo-50 transition text-left" data-filter="2">
+                    <span>⭐ 僅顯示 星號</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+                <button onclick="setFilter(3)" class="filter-item flex items-center justify-between px-3.5 py-2 text-xs text-slate-700 hover:bg-indigo-50 transition text-left" data-filter="3">
+                    <span>⚠️ 僅顯示 警告</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+                <button onclick="setFilter(0)" class="filter-item flex items-center justify-between px-3.5 py-2 text-xs text-slate-700 hover:bg-indigo-50 transition text-left" data-filter="0">
+                    <span>⚪ 僅顯示 無標記</span>
+                    <i class="fa-solid fa-check text-indigo-600 check-mark hidden"></i>
+                </button>
+            </div>
+            <button onclick="toggleFilterMenu()" id="filter-btn" class="w-12 h-12 sm:w-13 sm:h-13 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-2xl shadow-md flex items-center justify-center text-base transition transform hover:scale-105 active:scale-95 focus:outline-none" title="選擇過濾標記">
+                <i class="fa-solid fa-filter" id="filter-icon"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 新增/編輯 互動視窗 (Modal) -->
+    <div id="item-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 relative border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+                <h3 id="modal-title" class="text-sm font-bold text-slate-800">新增盤點商品</h3>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-sm"></i></button>
+            </div>
+            
+            <div id="modal-error" class="hidden mb-3 p-2.5 bg-rose-50 border border-rose-200/80 text-rose-700 text-xs rounded-xl items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation text-xs shrink-0"></i>
+                <span id="modal-error-text">錯誤提示</span>
+            </div>
+
+            <form id="item-form" onsubmit="saveItem(event)" class="space-y-3">
+                <input type="hidden" id="item-index">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">貨號 (可略)</label>
+                        <input type="text" id="input-sku" maxlength="6" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs" placeholder="選填 (6碼)">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">條碼 (13碼數字)</label>
+                        <input type="text" id="input-barcode" required maxlength="16" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono" placeholder="4710-xxxx-xxxx-x">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">品名</label>
+                    <input type="text" id="input-name" required class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs" placeholder="輸入商品名稱...">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">單價 (NT$)</label>
+                        <input type="number" id="input-price" required value="1299" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">盤點日期</label>
+                        <input type="date" id="input-date" required class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">帳面庫存</label>
+                        <input type="number" id="input-stock" required value="10" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">實際盤點數量</label>
+                        <input type="number" id="input-quantity" required value="9" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal()" class="px-3.5 py-1.5 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 text-xs font-medium">取消</button>
+                    <button type="submit" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-medium shadow-md">儲存資料</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 訊息提示框 -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900/90 text-white px-3.5 py-2 rounded-xl shadow-xl text-xs opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-center gap-1.5">
+        <i class="fa-solid fa-circle-info text-indigo-400"></i>
+        <span id="toast-text">提示訊息</span>
+    </div>
+
+    <script>
+        let inventoryData = JSON.parse(localStorage.getItem('smart_inventory_data')) || [
+            {
+                flag: 0,
+                sku: "A00101",
+                barcode: "4710-0123-4567-8",
+                name: "精選高質感範例商品",
+                price: 1299,
+                stock: 10,
+                quantity: 9,
+                date: new Date().toISOString().split('T')[0]
+            }
+        ];
+
+        const flagSymbols = ['', '📌', '⭐', '⚠️'];
+        let currentFilter = 'all';
+        let currentLayout = localStorage.getItem('smart_inventory_layout') || 'table'; // 'table' 或 'card'
+
+        document.getElementById('input-barcode').addEventListener('input', function (e) {
+            let val = e.target.value.replace(/[^\d-]/g, '').slice(0, 16);
+            let digitsOnly = val.replace(/-/g, '').slice(0, 13);
+            let formatted = '';
+            for (let i = 0; i < digitsOnly.length; i++) {
+                if (i > 0 && i % 4 === 0) formatted += '-';
+                formatted += digitsOnly[i];
+            }
+            e.target.value = formatted;
+        });
+
+        function saveToStorage() {
+            localStorage.setItem('smart_inventory_data', JSON.stringify(inventoryData));
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('report-date-label').textContent = `產出日期：${new Date().toISOString().split('T')[0]}`;
+            updateLayoutButtons();
+            renderTable();
+        });
+
+        function switchLayout(layoutMode) {
+            currentLayout = layoutMode;
+            localStorage.setItem('smart_inventory_layout', currentLayout);
+            updateLayoutButtons();
+            renderTable();
+        }
+
+        function updateLayoutButtons() {
+            const btnTable = document.getElementById('btn-layout-table');
+            const btnCard = document.getElementById('btn-layout-card');
+            const tableWrapper = document.getElementById('layout-table-wrapper');
+            const cardWrapper = document.getElementById('layout-card-wrapper');
+
+            if (currentLayout === 'card') {
+                btnCard.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-white text-indigo-600 shadow-sm";
+                btnTable.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-600 hover:text-slate-800";
+                cardWrapper.classList.remove('hidden');
+                tableWrapper.classList.add('hidden');
+            } else {
+                btnTable.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-white text-indigo-600 shadow-sm";
+                btnCard.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-600 hover:text-slate-800";
+                tableWrapper.classList.remove('hidden');
+                cardWrapper.classList.add('hidden');
+            }
+        }
+
+        function toggleFilterMenu() {
+            const dropdown = document.getElementById('filter-dropdown');
+            dropdown.classList.toggle('hidden');
+            dropdown.classList.toggle('flex');
+        }
+
+        function setFilter(mode) {
+            currentFilter = mode;
+            toggleFilterMenu();
+
+            const btn = document.getElementById('filter-btn');
+            const icon = document.getElementById('filter-icon');
+
+            document.querySelectorAll('.filter-item').forEach(el => {
+                const itemFilter = el.getAttribute('data-filter');
+                const check = el.querySelector('.check-mark');
+                if (itemFilter == mode || (itemFilter === 'all' && mode === 'all')) {
+                    check.classList.remove('hidden');
+                } else {
+                    check.classList.add('hidden');
+                }
+            });
+
+            if (currentFilter === 'all') {
+                btn.className = "w-12 h-12 sm:w-13 sm:h-13 bg-white text-slate-700 border border-slate-200 rounded-2xl shadow-md flex items-center justify-center text-base transition transform hover:scale-105 active:scale-95 focus:outline-none";
+                icon.className = "fa-solid fa-filter";
+                icon.textContent = "";
+                showToast('已取消過濾');
+            } else {
+                btn.className = "w-12 h-12 sm:w-13 sm:h-13 bg-indigo-600 text-white rounded-2xl shadow-lg shadow-indigo-600/30 flex items-center justify-center text-lg transition transform hover:scale-105 active:scale-95 focus:outline-none ring-2 ring-indigo-300";
+                icon.className = "";
+                icon.textContent = flagSymbols[currentFilter] || '⚪';
+                showToast('已過濾指定標記');
+            }
+
+            renderTable();
+        }
+
+        function cycleFlag(index) {
+            inventoryData[index].flag = ((inventoryData[index].flag || 0) + 1) % 4;
+            saveToStorage();
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('inventory-table-body');
+            const cardList = document.getElementById('layout-card-wrapper');
+            const emptyState = document.getElementById('empty-state');
+            const searchVal = document.getElementById('search-input')?.value.trim().toLowerCase() || '';
+            
+            tbody.innerHTML = '';
+            cardList.innerHTML = '';
+
+            let displayList = inventoryData.map((item, index) => ({ item, index })).filter(({ item }) => {
+                const itemFlag = item.flag || 0;
+                const matchesFilter = (currentFilter === 'all') || (itemFlag === currentFilter);
+                
+                let matchesSearch = true;
+                if (searchVal) {
+                    const skuStr = (item.sku || '').toLowerCase();
+                    const barcodeStr = (item.barcode || '').toLowerCase();
+                    const nameStr = (item.name || '').toLowerCase();
+                    matchesSearch = skuStr.includes(searchVal) || barcodeStr.includes(searchVal) || nameStr.includes(searchVal);
+                }
+
+                return matchesFilter && matchesSearch;
+            });
+
+            if (displayList.length === 0) {
+                emptyState.classList.remove('hidden');
+                updateSummary(0, 0, 0);
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            let totalItems = displayList.length;
+            let totalDiffQtySum = 0;
+            let totalDiffAmountSum = 0;
+
+            displayList.forEach(({ item, index }) => {
+                const diffQty = item.quantity - item.stock;
+                const diffAmount = diffQty * item.price;
+
+                totalDiffQtySum += diffQty;
+                totalDiffAmountSum += diffAmount;
+
+                let amountBadge = "";
+                if (diffAmount > 0) {
+                    amountBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-100">盤盈 +${diffAmount.toLocaleString()}</span>`;
+                } else if (diffAmount < 0) {
+                    amountBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-600 border border-emerald-100">盤虧 -${Math.abs(diffAmount).toLocaleString()}</span>`;
+                } else {
+                    amountBadge = `<span class="text-slate-400 font-mono text-xs">NT$ 0</span>`;
+                }
+
+                let qtyText = diffQty > 0 ? `+${diffQty}` : `${diffQty}`;
+                let qtyClass = "text-slate-600 font-medium";
+                if (diffQty > 0) {
+                    qtyClass = "text-rose-600 font-bold";
+                } else if (diffQty < 0) {
+                    qtyClass = "text-emerald-600 font-bold";
+                }
+
+                let displaySku = item.sku ? escapeHtml(item.sku) : '-';
+                let currentFlagIndex = item.flag || 0;
+                let flagDisplay = flagSymbols[currentFlagIndex] || '<span class="text-slate-200">⚪</span>';
+
+                // --- 排版1：經典表格 ---
+                const row = document.createElement('tr');
+                row.className = "hover:bg-amber-50/70 transition-colors group";
+                row.innerHTML = `
+                    <td class="py-3 px-3 text-center cursor-pointer select-none text-base" onclick="cycleFlag(${index})">${flagDisplay}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${displaySku}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-600">${escapeHtml(item.barcode)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-800 text-center">${escapeHtml(item.name)}</td>
+                    <td class="py-3 px-4 text-right font-mono text-xs text-slate-700">NT$ ${item.price.toLocaleString()}</td>
+                    <td class="py-3 px-4 text-center text-xs font-mono">
+                        <span class="text-slate-500">庫存:${item.stock}</span> / 
+                        <span class="text-slate-700 font-medium">盤點:${item.quantity}</span> / 
+                        <span class="${qtyClass}">盤差:${qtyText}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right">${amountBadge}</td>
+                    <td class="py-3 px-4 text-xs text-slate-400 font-mono">${item.date}</td>
+                    <td class="py-3 px-4 text-center no-print">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="openEditModal(${index})" class="text-slate-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="deleteItem(${index})" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+
+                // --- 排版2：半版/窄螢幕卡片 ---
+                const card = document.createElement('div');
+                card.className = "p-3.5 hover:bg-amber-50/70 transition-colors flex flex-col gap-2 relative";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="cursor-pointer select-none text-base shrink-0" onclick="cycleFlag(${index})">${flagDisplay}</span>
+                            <span class="font-bold text-slate-800 text-sm truncate">${escapeHtml(item.name)}</span>
+                        </div>
+                        <div class="shrink-0">
+                            ${amountBadge}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs font-mono text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <div class="truncate">
+                            <span class="text-slate-400">條碼:</span> ${escapeHtml(item.barcode)}
+                            <span class="text-slate-300 ml-1.5 mr-0.5">|</span>
+                            <span class="text-slate-400">貨號:</span> ${displaySku}
+                        </div>
+                        <div class="font-semibold text-slate-700 shrink-0 ml-2">
+                            NT$ ${item.price.toLocaleString()}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <div class="text-xs font-mono text-slate-600 flex items-center gap-2">
+                            <span>庫存:<strong class="text-slate-800">${item.stock}</strong></span>
+                            <span class="text-slate-300">/</span>
+                            <span>盤點:<strong class="text-indigo-600">${item.quantity}</strong></span>
+                            <span class="text-slate-300">/</span>
+                            <span>盤差:<strong class="${qtyClass}">${qtyText}</strong></span>
+                        </div>
+                        
+                        <div class="flex items-center gap-1.5 no-print shrink-0">
+                            <button onclick="openEditModal(${index})" class="text-slate-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                            <button onclick="deleteItem(${index})" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50"><i class="fa-solid fa-trash text-xs"></i></button>
+                        </div>
+                    </div>
+                `;
+                cardList.appendChild(card);
+            });
+
+            updateSummary(totalItems, totalDiffQtySum, totalDiffAmountSum);
+        }
+
+        function updateSummary(totalItems, totalDiffQty, totalDiffAmount) {
+            document.getElementById('total-items').textContent = totalItems;
+            
+            const qtyEl = document.getElementById('total-diff-qty');
+            qtyEl.textContent = totalDiffQty > 0 ? `+${totalDiffQty}` : totalDiffQty;
+            if (totalDiffQty > 0) {
+                qtyEl.className = "text-lg sm:text-2xl font-extrabold mt-0.5 text-rose-600 font-mono";
+            } else if (totalDiffQty < 0) {
+                qtyEl.className = "text-lg sm:text-2xl font-extrabold mt-0.5 text-emerald-600 font-mono";
+            } else {
+                qtyEl.className = "text-lg sm:text-2xl font-extrabold mt-0.5 text-slate-800 font-mono";
+            }
+
+            const amountEl = document.getElementById('total-diff-amount');
+            amountEl.textContent = `NT$ ${totalDiffAmount.toLocaleString()}`;
+            if (totalDiffAmount > 0) {
+                amountEl.className = "text-sm sm:text-2xl font-extrabold mt-0.5 text-rose-600 font-mono truncate max-w-full";
+            } else if (totalDiffAmount < 0) {
+                amountEl.className = "text-sm sm:text-2xl font-extrabold mt-0.5 text-emerald-600 font-mono truncate max-w-full";
+            } else {
+                amountEl.className = "text-sm sm:text-2xl font-extrabold mt-0.5 text-slate-800 font-mono truncate max-w-full";
+            }
+        }
+
+        function showModalError(message) {
+            const errorDiv = document.getElementById('modal-error');
+            document.getElementById('modal-error-text').textContent = message;
+            errorDiv.classList.remove('hidden');
+            errorDiv.classList.add('flex');
+        }
+
+        function hideModalError() {
+            document.getElementById('modal-error').classList.add('hidden');
+            document.getElementById('modal-error').classList.remove('flex');
+        }
+
+        function openAddModal() {
+            hideModalError();
+            document.getElementById('modal-title').textContent = '新增盤點商品';
+            document.getElementById('item-index').value = '';
+            document.getElementById('input-sku').value = '';
+            document.getElementById('input-barcode').value = '';
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-price').value = 1299;
+            document.getElementById('input-stock').value = 10;
+            document.getElementById('input-quantity').value = 9;
+            document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('item-modal').classList.remove('hidden');
+            document.getElementById('item-modal').classList.add('flex');
+        }
+
+        function openEditModal(index) {
+            hideModalError();
+            const item = inventoryData[index];
+            document.getElementById('modal-title').textContent = '編輯盤點商品';
+            document.getElementById('item-index').value = index;
+            document.getElementById('input-sku').value = item.sku || '';
+            document.getElementById('input-barcode').value = item.barcode;
+            document.getElementById('input-name').value = item.name;
+            document.getElementById('input-price').value = item.price;
+            document.getElementById('input-stock').value = item.stock;
+            document.getElementById('input-quantity').value = item.quantity;
+            document.getElementById('input-date').value = item.date;
+            document.getElementById('item-modal').classList.remove('hidden');
+            document.getElementById('item-modal').classList.add('flex');
+        }
+
+        function closeModal() {
+            hideModalError();
+            document.getElementById('item-modal').classList.add('hidden');
+            document.getElementById('item-modal').classList.remove('flex');
+        }
+
+        function saveItem(e) {
+            e.preventDefault();
+            hideModalError();
+
+            const sku = document.getElementById('input-sku').value.trim();
+            const barcodeFormatted = document.getElementById('input-barcode').value.trim();
+            const barcodeDigits = barcodeFormatted.replace(/-/g, '');
+
+            if (sku !== '' && sku.length !== 6) {
+                showModalError('貨號若有填寫，必須為精確 6 碼');
+                return;
+            }
+
+            if (barcodeDigits.length !== 13) {
+                showModalError('條碼必須為 13 碼數字');
+                return;
+            }
+
+            const index = document.getElementById('item-index').value;
+            
+            if (index === '') {
+                const newItem = {
+                    flag: 0,
+                    sku: sku,
+                    barcode: barcodeFormatted,
+                    name: document.getElementById('input-name').value.trim(),
+                    price: parseFloat(document.getElementById('input-price').value),
+                    stock: parseInt(document.getElementById('input-stock').value),
+                    quantity: parseInt(document.getElementById('input-quantity').value),
+                    date: document.getElementById('input-date').value
+                };
+                inventoryData.push(newItem);
+                showToast('商品已新增');
+            } else {
+                inventoryData[index].sku = sku;
+                inventoryData[index].barcode = barcodeFormatted;
+                inventoryData[index].name = document.getElementById('input-name').value.trim();
+                inventoryData[index].price = parseFloat(document.getElementById('input-price').value);
+                inventoryData[index].stock = parseInt(document.getElementById('input-stock').value);
+                inventoryData[index].quantity = parseInt(document.getElementById('input-quantity').value);
+                inventoryData[index].date = document.getElementById('input-date').value;
+                showToast('商品資料已更新');
+            }
+
+            saveToStorage();
+            closeModal();
+            renderTable();
+        }
+
+        function deleteItem(index) {
+            if (confirm('確定要刪除這筆盤點資料嗎？')) {
+                inventoryData.splice(index, 1);
+                saveToStorage();
+                renderTable();
+                showToast('資料已刪除');
+            }
+        }
+
+        function exportCSV() {
+            if (inventoryData.length === 0) {
+                showToast('沒有資料可供匯出');
+                return;
+            }
+
+            let csvContent = "\uFEFF標記,貨號,條碼,品名,單價,庫存,盤點,盤差,盤虧盈金額,盤點日期\n";
+            inventoryData.forEach(item => {
+                const diffQty = item.quantity - item.stock;
+                const diffAmount = diffQty * item.price;
+                const flagVal = item.flag || 0;
+                csvContent += `"${flagVal}","${item.sku || ''}","${item.barcode}","${item.name}",${item.price},${item.stock},${item.quantity},${diffQty},${diffAmount},"${item.date}"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `庫存盤點報表_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('CSV 匯出成功');
+        }
+
+        function importCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                try {
+                    const lines = text.split(/\r\n|\n/);
+                    if (lines.length <= 1) {
+                        showToast('CSV 無資料');
+                        return;
+                    }
+
+                    let newItems = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        let line = lines[i].trim();
+                        if (!line) continue;
+
+                        let row = [];
+                        let inQuotes = false;
+                        let currentVal = '';
+                        for (let charIndex = 0; charIndex < line.length; charIndex++) {
+                            let char = line[charIndex];
+                            if (char === '"') inQuotes = !inQuotes;
+                            else if (char === ',' && !inQuotes) {
+                                row.push(currentVal);
+                                currentVal = '';
+                            } else currentVal += char;
+                        }
+                        row.push(currentVal);
+
+                        if (row.length >= 10) {
+                            let flag = parseInt(row[0].replace(/^"|"$/g, '')) || 0;
+                            let sku = row[1].replace(/^"|"$/g, '').trim();
+                            let barcode = row[2].replace(/^"|"$/g, '').trim();
+                            let name = row[3].replace(/^"|"$/g, '').trim();
+                            let price = parseFloat(row[4]) || 0;
+                            let stock = parseInt(row[5]) || 0;
+                            let quantity = parseInt(row[6]) || 0;
+                            let date = row[9].replace(/^"|"$/g, '').trim() || new Date().toISOString().split('T')[0];
+
+                            newItems.push({ flag, sku, barcode, name, price, stock, quantity, date });
+                        } else if (row.length >= 9) {
+                            let sku = row[0].replace(/^"|"$/g, '').trim();
+                            let barcode = row[1].replace(/^"|"$/g, '').trim();
+                            let name = row[2].replace(/^"|"$/g, '').trim();
+                            let price = parseFloat(row[3]) || 0;
+                            let stock = parseInt(row[4]) || 0;
+                            let quantity = parseInt(row[5]) || 0;
+                            let date = row[8].replace(/^"|"$/g, '').trim() || new Date().toISOString().split('T')[0];
+
+                            newItems.push({ flag: 0, sku, barcode, name, price, stock, quantity, date });
+                        }
+                    }
+
+                    if (newItems.length > 0) {
+                        inventoryData = newItems;
+                        saveToStorage();
+                        renderTable();
+                        showToast(`成功匯入 ${newItems.length} 筆資料！`);
+                    }
+                } catch (err) {
+                    showToast('匯入失敗');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function exportImage() {
+            if (inventoryData.length === 0) {
+                showToast('沒有資料可供匯出');
+                return;
+            }
+
+            const actionElements = document.querySelectorAll('.no-print');
+            actionElements.forEach(el => el.style.display = 'none');
+
+            const container = document.getElementById('report-container');
+            html2canvas(container, { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
+                actionElements.forEach(el => el.style.display = '');
+
+                const link = document.createElement('a');
+                link.download = `庫存盤點報表_${new Date().toISOString().split('T')[0]}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('圖片報表匯出成功');
+            }).catch(err => {
+                actionElements.forEach(el => el.style.display = '');
+                showToast('匯出圖片失敗');
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[']/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
