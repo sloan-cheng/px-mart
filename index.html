@@ -9,9 +9,15 @@
     <!-- 引入 html2canvas 用於匯出圖片功能 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            line-height: 1.5;
+        }
+        .font-mono { 
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; 
+        }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col relative antialiased selection:bg-indigo-500 selection:text-white">
@@ -25,7 +31,7 @@
                 </div>
                 <div>
                     <h1 class="text-base font-bold tracking-wide leading-tight">智慧庫存盤點系統</h1>
-                    <p class="text-[10px] text-indigo-200/80 font-medium">盤點作業與數據管理</p>
+                    <p class="text-[10px] text-indigo-200/80 font-medium">即時盤點作業與庫存盈虧數據管理</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
@@ -51,7 +57,7 @@
         <div class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-4">
             <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between">
                 <div>
-                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">總品項數</p>
+                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">盤點總品項</p>
                     <p id="total-items" class="text-lg sm:text-2xl font-extrabold text-slate-800 mt-0.5 font-mono">0</p>
                 </div>
                 <div class="hidden sm:flex w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl items-center justify-center text-lg border border-indigo-100">
@@ -60,7 +66,7 @@
             </div>
             <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between">
                 <div>
-                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">盤差總數</p>
+                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">盈虧總數量</p>
                     <p id="total-diff-qty" class="text-lg sm:text-2xl font-extrabold text-slate-800 mt-0.5 font-mono">0</p>
                 </div>
                 <div class="hidden sm:flex w-10 h-10 bg-amber-50 text-amber-600 rounded-xl items-center justify-center text-lg border border-amber-100">
@@ -69,7 +75,7 @@
             </div>
             <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between">
                 <div>
-                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">盤差金額</p>
+                    <p class="text-[10px] sm:text-xs font-semibold text-slate-400">盈虧總金額</p>
                     <p id="total-diff-amount" class="text-sm sm:text-2xl font-extrabold text-slate-800 mt-0.5 font-mono truncate max-w-full">NT$ 0</p>
                 </div>
                 <div class="hidden sm:flex w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl items-center justify-center text-lg border border-emerald-100">
@@ -92,10 +98,10 @@
                     <!-- 搜尋輸入框 -->
                     <div class="relative w-full sm:w-56">
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="search-input" oninput="renderTable()" placeholder="搜尋品名 / 條碼 / 貨號..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        <input type="text" id="search-input" oninput="renderTable()" placeholder="搜尋商品名稱、條碼或貨號..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
                     </div>
 
-                    <!-- 排版模式切換按鈕 (模式1: 表格, 模式2: 卡片) -->
+                    <!-- 排版模式切換按鈕 -->
                     <div class="flex items-center bg-slate-200/70 p-1 rounded-xl shrink-0">
                         <button onclick="switchLayout('table')" id="btn-layout-table" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-600 hover:text-slate-800">
                             <i class="fa-solid fa-table-cells"></i> <span class="hidden sm:inline">表格模式</span>
@@ -113,12 +119,12 @@
                     <thead>
                         <tr class="bg-slate-100/70 text-slate-500 text-[11px] uppercase tracking-wider font-semibold border-b border-slate-200/80">
                             <th class="py-3 px-3 text-center w-12">標記</th>
-                            <th class="py-3 px-4">貨號</th>
-                            <th class="py-3 px-4">條碼</th>
-                            <th class="py-3 px-4 text-center">品名</th>
+                            <th class="py-3 px-4">商品貨號</th>
+                            <th class="py-3 px-4">國際條碼</th>
+                            <th class="py-3 px-4 text-center">商品名稱</th>
                             <th class="py-3 px-4 text-right">單價</th>
-                            <th class="py-3 px-4 text-center">庫存 / 盤點 / 盤差</th>
-                            <th class="py-3 px-4 text-right">盤虧 / 盈 (金額)</th>
+                            <th class="py-3 px-4 text-center">帳面 / 實盤 / 盈虧</th>
+                            <th class="py-3 px-4 text-right">盤點盈虧金額</th>
                             <th class="py-3 px-4">盤點日期</th>
                             <th class="py-3 px-4 text-center no-print w-20">操作</th>
                         </tr>
@@ -129,7 +135,7 @@
                 </table>
             </div>
 
-            <!-- 2. 卡片排版 (精簡/半版畫面專用樣式) -->
+            <!-- 2. 卡片排版 (精簡/半版/手機畫面專用樣式) -->
             <div id="layout-card-wrapper" class="hidden divide-y divide-slate-100">
                 <!-- 動態插入卡片資料 -->
             </div>
@@ -199,21 +205,21 @@
                 <input type="hidden" id="item-index">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">貨號 (可略)</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">商品貨號 (選填)</label>
                         <input type="text" id="input-sku" maxlength="6" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs" placeholder="選填 (6碼)">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">條碼 (13碼數字)</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">國際條碼 (13碼數字)</label>
                         <input type="text" id="input-barcode" required maxlength="16" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono" placeholder="4710-xxxx-xxxx-x">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">品名</label>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">商品名稱</label>
                     <input type="text" id="input-name" required class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs" placeholder="輸入商品名稱...">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">單價 (NT$)</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">商品單價 (NT$)</label>
                         <input type="number" id="input-price" required value="1299" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono">
                     </div>
                     <div>
@@ -223,11 +229,11 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">帳面庫存</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">帳面庫存 (系統數)</label>
                         <input type="number" id="input-stock" required value="10" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">實際盤點數量</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">實盤數量 (清點數)</label>
                         <input type="number" id="input-quantity" required value="9" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono">
                     </div>
                 </div>
@@ -239,34 +245,27 @@
         </div>
     </div>
 
-    <!-- 圖片預覽與儲存 互動視窗 (Modal) -->
-    <div id="image-preview-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 z-50 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-4 sm:p-5 relative border border-slate-100 flex flex-col max-h-[90vh]">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-800">報表圖片預覽</h3>
-                    <p class="text-[11px] text-slate-400">手機用戶可「長按圖片」選擇儲存至相簿，或點擊下方按鈕</p>
-                </div>
-                <button type="button" onclick="closeImagePreviewModal()" class="text-slate-400 hover:text-slate-600 p-1">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
+    <!-- 圖片預覽彈窗 (手機存圖特別優化) -->
+    <div id="image-preview-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 relative my-auto border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-image text-sky-500"></i> 盤點報表圖片預覽
+                </h3>
+                <button type="button" onclick="closeImagePreview()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-sm"></i></button>
             </div>
-            
-            <!-- 圖片預覽區域 -->
-            <div class="my-3 overflow-auto flex-grow flex justify-center items-start bg-slate-100 rounded-xl p-2 border border-slate-200/60 max-h-[60vh]">
-                <img id="preview-img-element" src="" alt="盤點報表" class="max-w-full h-auto rounded shadow-sm object-contain select-none">
+            <p class="text-xs text-indigo-700 bg-indigo-50 p-2.5 rounded-xl border border-indigo-100 mb-3 flex items-center gap-1.5 leading-relaxed">
+                <i class="fa-solid fa-hand-pointer text-indigo-500 shrink-0"></i>
+                <span>手機長按下方圖片即可【儲存至相簿】或傳送！</span>
+            </p>
+            <div class="border border-slate-200 rounded-xl overflow-hidden max-h-[60vh] overflow-y-auto bg-slate-50 flex items-center justify-center p-2">
+                <img id="preview-img-element" class="max-w-full h-auto rounded shadow-sm object-contain" alt="盤點報表預覽">
             </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <span class="text-[11px] text-amber-600 font-medium flex items-center gap-1">
-                    <i class="fa-solid fa-hand-pointer"></i> 手機長按上方圖片即可選取「儲存影像」
-                </span>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="closeImagePreviewModal()" class="px-3.5 py-1.5 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 text-xs font-medium">關閉</button>
-                    <a id="preview-download-btn" download="" href="" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-medium shadow-md flex items-center gap-1.5">
-                        <i class="fa-solid fa-download"></i> 下載圖片
-                    </a>
-                </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button type="button" onclick="closeImagePreview()" class="px-3.5 py-1.5 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 text-xs font-medium">關閉</button>
+                <a id="download-img-btn" download="盤點報表.png" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-medium shadow-md flex items-center gap-1.5">
+                    <i class="fa-solid fa-download"></i> 下載圖片
+                </a>
             </div>
         </div>
     </div>
@@ -293,7 +292,7 @@
 
         const flagSymbols = ['', '📌', '⭐', '⚠️'];
         let currentFilter = 'all';
-        let currentLayout = localStorage.getItem('smart_inventory_layout') || 'table'; // 'table' 或 'card'
+        let currentLayout = localStorage.getItem('smart_inventory_layout') || 'table';
 
         document.getElementById('input-barcode').addEventListener('input', function (e) {
             let val = e.target.value.replace(/[^\d-]/g, '').slice(0, 16);
@@ -448,25 +447,25 @@
 
                 let displaySku = item.sku ? escapeHtml(item.sku) : '-';
                 let currentFlagIndex = item.flag || 0;
-                let flagDisplay = flagSymbols[currentFlagIndex] || '<span class="text-slate-200">⚪</span>';
+                let flagDisplay = flagSymbols[currentFlagIndex] || '<span class="text-slate-300">⚪</span>';
 
-                // --- 排版1：經典表格 ---
+                // --- 1. 表格排版列 ---
                 const row = document.createElement('tr');
                 row.className = "hover:bg-amber-50/70 transition-colors group";
                 row.innerHTML = `
-                    <td class="py-3 px-3 text-center cursor-pointer select-none text-base" onclick="cycleFlag(${index})">${flagDisplay}</td>
-                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${displaySku}</td>
-                    <td class="py-3 px-4 font-mono text-xs text-slate-600">${escapeHtml(item.barcode)}</td>
-                    <td class="py-3 px-4 font-medium text-slate-800 text-center">${escapeHtml(item.name)}</td>
-                    <td class="py-3 px-4 text-right font-mono text-xs text-slate-700">NT$ ${item.price.toLocaleString()}</td>
-                    <td class="py-3 px-4 text-center text-xs font-mono">
-                        <span class="text-slate-500">庫存:${item.stock}</span> / 
-                        <span class="text-slate-700 font-medium">盤點:${item.quantity}</span> / 
-                        <span class="${qtyClass}">盤差:${qtyText}</span>
+                    <td class="py-3 px-3 text-center cursor-pointer select-none text-base leading-normal" onclick="cycleFlag(${index})">${flagDisplay}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500 leading-normal">${displaySku}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-600 leading-normal">${escapeHtml(item.barcode)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-800 text-center leading-normal">${escapeHtml(item.name)}</td>
+                    <td class="py-3 px-4 text-right font-mono text-xs text-slate-700 leading-normal">NT$ ${item.price.toLocaleString()}</td>
+                    <td class="py-3 px-4 text-center text-xs font-mono leading-normal">
+                        <span class="text-slate-500">帳面:${item.stock}</span> / 
+                        <span class="text-slate-700 font-medium">實盤:${item.quantity}</span> / 
+                        <span class="${qtyClass}">盈虧:${qtyText}</span>
                     </td>
-                    <td class="py-3 px-4 text-right">${amountBadge}</td>
-                    <td class="py-3 px-4 text-xs text-slate-400 font-mono">${item.date}</td>
-                    <td class="py-3 px-4 text-center no-print">
+                    <td class="py-3 px-4 text-right leading-normal">${amountBadge}</td>
+                    <td class="py-3 px-4 text-xs text-slate-400 font-mono leading-normal">${item.date}</td>
+                    <td class="py-3 px-4 text-center no-print leading-normal">
                         <div class="flex items-center justify-center gap-1">
                             <button onclick="openEditModal(${index})" class="text-slate-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50"><i class="fa-solid fa-pen-to-square"></i></button>
                             <button onclick="deleteItem(${index})" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
@@ -475,43 +474,46 @@
                 `;
                 tbody.appendChild(row);
 
-                // --- 排版2：半版/窄螢幕卡片 ---
+                // --- 2. 手機與半版卡片區塊 ---
                 const card = document.createElement('div');
-                card.className = "p-3.5 hover:bg-amber-50/70 transition-colors flex flex-col gap-2 relative";
+                card.className = "p-3.5 hover:bg-amber-50/70 transition-colors flex flex-col gap-2 relative border-b border-slate-100";
                 card.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="cursor-pointer select-none text-base shrink-0" onclick="cycleFlag(${index})">${flagDisplay}</span>
-                            <span class="font-bold text-slate-800 text-sm truncate">${escapeHtml(item.name)}</span>
+                    <!-- 行1：標記 + 品名 + 盈虧金額 -->
+                    <div class="flex items-start justify-between gap-2.5">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <span class="cursor-pointer select-none text-base shrink-0 leading-normal" onclick="cycleFlag(${index})">${flagDisplay}</span>
+                            <span class="font-bold text-slate-800 text-sm leading-normal break-all">${escapeHtml(item.name)}</span>
                         </div>
-                        <div class="shrink-0">
+                        <div class="shrink-0 pt-0.5">
                             ${amountBadge}
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between text-xs font-mono text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                        <div class="truncate">
-                            <span class="text-slate-400">條碼:</span> ${escapeHtml(item.barcode)}
-                            <span class="text-slate-300 ml-1.5 mr-0.5">|</span>
-                            <span class="text-slate-400">貨號:</span> ${displaySku}
+                    <!-- 行2：條碼 / 貨號 / 單價 -->
+                    <div class="flex flex-wrap items-center justify-between text-xs font-mono text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200/60 gap-1.5 leading-normal">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <div><span class="text-slate-400 font-sans text-[11px]">條碼:</span> <span class="font-semibold text-slate-700">${escapeHtml(item.barcode)}</span></div>
+                            <span class="text-slate-300">|</span>
+                            <div><span class="text-slate-400 font-sans text-[11px]">貨號:</span> <span>${displaySku}</span></div>
                         </div>
-                        <div class="font-semibold text-slate-700 shrink-0 ml-2">
+                        <div class="font-bold text-slate-800 text-xs shrink-0 ml-auto">
                             NT$ ${item.price.toLocaleString()}
                         </div>
                     </div>
 
+                    <!-- 行3：帳面 / 實盤 / 盈虧 + 操作按鈕 -->
                     <div class="flex items-center justify-between gap-2 pt-0.5">
-                        <div class="text-xs font-mono text-slate-600 flex items-center gap-2">
-                            <span>庫存:<strong class="text-slate-800">${item.stock}</strong></span>
+                        <div class="text-xs font-mono text-slate-600 flex items-center gap-1.5 leading-normal">
+                            <span>帳面:<strong class="text-slate-800 font-bold ml-0.5">${item.stock}</strong></span>
                             <span class="text-slate-300">/</span>
-                            <span>盤點:<strong class="text-indigo-600">${item.quantity}</strong></span>
+                            <span>實盤:<strong class="text-indigo-600 font-bold ml-0.5">${item.quantity}</strong></span>
                             <span class="text-slate-300">/</span>
-                            <span>盤差:<strong class="${qtyClass}">${qtyText}</strong></span>
+                            <span>盈虧:<strong class="${qtyClass} ml-0.5">${qtyText}</strong></span>
                         </div>
                         
-                        <div class="flex items-center gap-1.5 no-print shrink-0">
-                            <button onclick="openEditModal(${index})" class="text-slate-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
-                            <button onclick="deleteItem(${index})" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50"><i class="fa-solid fa-trash text-xs"></i></button>
+                        <div class="flex items-center gap-1 no-print shrink-0">
+                            <button onclick="openEditModal(${index})" class="text-slate-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50" title="編輯"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                            <button onclick="deleteItem(${index})" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50" title="刪除"><i class="fa-solid fa-trash text-xs"></i></button>
                         </div>
                     </div>
                 `;
@@ -747,53 +749,52 @@
             reader.readAsText(file, 'utf-8');
         }
 
+        // 手機與電腦圖片匯出優化
         function exportImage() {
             if (inventoryData.length === 0) {
                 showToast('沒有資料可供匯出');
                 return;
             }
 
-            showToast('正在產生圖片報表...');
-
             const actionElements = document.querySelectorAll('.no-print');
             actionElements.forEach(el => el.style.display = 'none');
 
             const container = document.getElementById('report-container');
             
+            showToast('圖片生成中，請稍候...');
+
             html2canvas(container, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(canvas => {
                 actionElements.forEach(el => el.style.display = '');
 
-                const fileName = `庫存盤點報表_${new Date().toISOString().split('T')[0]}.png`;
+                const imgData = canvas.toDataURL('image/png');
 
-                // 嘗試將 Canvas 轉為 Blob 物件以利行動裝置分享與儲存
+                // 手機原生 Share API 測試
                 canvas.toBlob(async (blob) => {
                     if (!blob) {
-                        showToast('產生圖片失敗');
+                        openImagePreviewModal(imgData);
                         return;
                     }
 
+                    const fileName = `庫存盤點報表_${new Date().toISOString().split('T')[0]}.png`;
                     const file = new File([blob], fileName, { type: 'image/png' });
 
-                    // 1. 手機端：如果支援原生 Web Share API，直接打開手機系統分享選單 (可直接「儲存影像」到相簿)
                     if (navigator.canShare && navigator.canShare({ files: [file] })) {
                         try {
                             await navigator.share({
                                 files: [file],
                                 title: '庫存盤點報表',
-                                text: '智慧庫存盤點系統 - 報表圖片'
+                                text: '智慧庫存盤點報表圖片'
                             });
-                            showToast('已開啟系統選單，可選取「儲存影像」');
-                            return;
-                        } catch (shareErr) {
-                            // 若使用者取消分享，不動作
-                            if (shareErr.name === 'AbortError') return;
+                            showToast('圖片分享成功');
+                        } catch (err) {
+                            if (err.name !== 'AbortError') {
+                                openImagePreviewModal(imgData);
+                            }
                         }
+                    } else {
+                        // 若無 Native Share 支援，彈出長按選單
+                        openImagePreviewModal(imgData);
                     }
-
-                    // 2. 電腦端或備用方案：跳出彈窗供長按存圖或下載
-                    const dataUrl = canvas.toDataURL('image/png');
-                    showImagePreviewModal(dataUrl, fileName);
-
                 }, 'image/png');
 
             }).catch(err => {
@@ -802,21 +803,20 @@
             });
         }
 
-        function showImagePreviewModal(dataUrl, fileName) {
+        function openImagePreviewModal(imgData) {
             const modal = document.getElementById('image-preview-modal');
-            const img = document.getElementById('preview-img-element');
-            const downloadBtn = document.getElementById('preview-download-btn');
+            const imgEl = document.getElementById('preview-img-element');
+            const downloadBtn = document.getElementById('download-img-btn');
 
-            img.src = dataUrl;
-            downloadBtn.href = dataUrl;
-            downloadBtn.download = fileName;
+            imgEl.src = imgData;
+            downloadBtn.href = imgData;
+            downloadBtn.download = `庫存盤點報表_${new Date().toISOString().split('T')[0]}.png`;
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            showToast('報表圖片已順利產出');
         }
 
-        function closeImagePreviewModal() {
+        function closeImagePreview() {
             const modal = document.getElementById('image-preview-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
